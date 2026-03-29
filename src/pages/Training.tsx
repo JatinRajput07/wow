@@ -12,7 +12,8 @@ import {
   GraduationCap,
   TrendingUp,
   Award,
-  ArrowRight
+  ArrowRight,
+  ShieldCheck
 } from 'lucide-react';
 import { TRAINING_PROGRESS, EMPLOYEES } from '../constants';
 import { cn } from '../lib/utils';
@@ -122,7 +123,7 @@ export function Training() {
                 <thead className="bg-surface-container-low">
                   <tr className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
                     <th className="px-6 py-4 text-left">Employee</th>
-                    <th className="px-6 py-4 text-left">Active Module</th>
+                    <th className="px-6 py-4 text-left">Assigned Way of Work</th>
                     <th className="px-6 py-4 text-left">Status</th>
                     <th className="px-6 py-4 text-right">Action</th>
                   </tr>
@@ -142,27 +143,27 @@ export function Training() {
                       <td className="px-6 py-6">
                         <div className="space-y-2 max-w-[200px]">
                           <div className="flex items-center gap-2">
-                            {item.type === 'Video' ? <PlayCircle className="w-3 h-3 text-primary" /> : <FileText className="w-3 h-3 text-tertiary" />}
+                            <ShieldCheck className="w-3 h-3 text-primary" />
                             <span className="text-xs font-semibold text-slate-700 truncate">{item.title}</span>
                           </div>
                           <div className="w-full bg-slate-100 h-1 rounded-full overflow-hidden">
                             <div className="bg-primary h-full transition-all duration-1000" style={{ width: `${item.progress}%` }} />
                           </div>
                           <p className="text-[10px] text-on-surface-variant">
-                            {item.type === 'Video' ? `Watch Time: ${item.currentTime} / ${item.totalTime}` : `Read Progress: ${item.progress}% Complete`}
+                            {item.frequency} • {item.type} • {item.progress}% Mastery
                           </p>
                         </div>
                       </td>
                       <td className="px-6 py-6">
                         <span className={cn(
                           "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-tighter",
-                          item.status === 'In Progress' ? "bg-tertiary-fixed text-on-tertiary-fixed" : "bg-primary/10 text-primary"
+                          item.progress < 100 ? "bg-tertiary-fixed text-on-tertiary-fixed" : "bg-primary/10 text-primary"
                         )}>
-                          {item.status}
+                          {item.progress < 100 ? 'In Progress' : 'Mastered'}
                         </span>
                       </td>
                       <td className="px-6 py-6 text-right">
-                        {item.status === 'Assessment Ready' ? (
+                        {item.progress === 100 ? (
                           <button className="bg-primary text-white px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-primary-container transition-all">
                             Review
                           </button>

@@ -135,78 +135,70 @@ export const DEPARTMENTS: Department[] = [
 
 export const WAY_OF_WORK_ENTRIES: WayOfWork[] = [
   {
-    id: '1',
+    id: 'wow-1',
     title: 'Daily Code Review Protocol',
-    description: 'Standard operating procedure for daily peer reviews.',
+    description: 'Standard operating procedure for daily peer reviews to ensure code quality and knowledge sharing.',
     frequency: 'Daily',
     type: 'Process Compliance',
-    status: 'Pending Approval',
-    impact: 'Medium',
+    status: 'Active',
+    impact: 'High',
+    steps: [
+      { id: 's1', title: 'Pull Request Review', description: 'Review all open PRs in the assigned repository.', order: 1 },
+      { id: 's2', title: 'Commentary & Feedback', description: 'Provide constructive feedback on logic, style, and performance.', order: 2 },
+      { id: 's3', title: 'Approval/Rejection', description: 'Approve or request changes based on the review.', order: 3 },
+      { id: 's4', title: 'Knowledge Sync', description: 'Briefly discuss complex changes with the author if needed.', order: 4 }
+    ],
+    responsibilities: ['Senior Developer', 'Lead Developer'],
+    tools: ['GitHub', 'Slack', 'SonarQube'],
+    expectedOutcomes: ['Zero critical bugs in production', 'Consistent coding standards', 'Team knowledge growth'],
     attachment: { name: 'github_standards.pdf', type: 'file' },
-    employeeId: '3', // Sarah Jenkins
+    employeeId: '4', // David Chen
     departmentId: '1',
+    progress: 85
   },
   {
-    id: '2',
-    title: 'Microservices Architecture Audit',
-    description: 'Monthly review of service health and dependencies.',
-    frequency: 'Monthly',
-    type: 'Technical Standards',
-    status: 'Validated',
-    impact: 'High',
-    attachment: { name: 'Internal Wiki Link', type: 'link' },
-    validatedBy: 'Admin',
-    validatedAt: 'Oct 12',
-    employeeId: '3',
-    departmentId: '1',
-  },
-  {
-    id: '3',
-    title: 'Ad Spend Optimization',
-    description: 'Weekly refinement of ROI metrics across channels.',
-    frequency: 'Weekly',
-    type: 'Resource Mgmt',
-    status: 'Pending',
-    impact: 'Medium',
-    valueImpact: 85,
-    employeeId: '2', // Marcus Thorne
-    departmentId: '3',
-  },
-  {
-    id: '4',
+    id: 'wow-2',
     title: 'Financial Reconciliation',
-    description: 'Standard operating procedure for EOD ledger balancing.',
+    description: 'Standard operating procedure for EOD ledger balancing and discrepancy reporting.',
     frequency: 'Daily',
     type: 'Process Compliance',
-    status: 'Validated',
-    impact: 'High',
-    attachment: { name: 'Document', type: 'file' },
-    employeeId: 'marcus-chen',
-    departmentId: '2',
-  },
-  {
-    id: '5',
-    title: 'Internal Audit Prep',
-    description: 'Quality assurance checklist for quarterly reviews.',
-    frequency: 'Weekly',
-    type: 'Quality Standard',
-    status: 'Pending',
-    impact: 'Medium',
-    attachment: { name: 'Document', type: 'file' },
-    employeeId: 'marcus-chen',
-    departmentId: '2',
-  },
-  {
-    id: '6',
-    title: 'Client Data Encryption',
-    description: 'Critical security protocol for handling sensitive PII.',
-    frequency: 'Bi-Weekly',
-    type: 'Safety Protocol',
-    status: 'Overdue',
+    status: 'Active',
     impact: 'Critical',
+    steps: [
+      { id: 's1', title: 'Data Extraction', description: 'Extract daily transaction logs from the core banking system.', order: 1 },
+      { id: 's2', title: 'Ledger Matching', description: 'Match internal logs with external bank statements.', order: 2 },
+      { id: 's3', title: 'Discrepancy Logging', description: 'Identify and log any mismatches for investigation.', order: 3 },
+      { id: 's4', title: 'Final Report', description: 'Generate and sign off on the daily reconciliation report.', order: 4 }
+    ],
+    responsibilities: ['Finance Manager', 'Accountant'],
+    tools: ['SAP', 'Excel', 'Internal Ledger Tool'],
+    expectedOutcomes: ['100% accurate financial records', 'Early detection of fraud or errors'],
+    attachment: { name: 'reconciliation_template.xlsx', type: 'file' },
     employeeId: 'marcus-chen',
     departmentId: '2',
+    progress: 45
   },
+  {
+    id: 'wow-3',
+    title: 'Client Onboarding Flow',
+    description: 'Standardized process for onboarding new enterprise clients into the ecosystem.',
+    frequency: 'Monthly',
+    type: 'Customer Success',
+    status: 'Active',
+    impact: 'High',
+    steps: [
+      { id: 's1', title: 'Initial Kickoff', description: 'Schedule and conduct the kickoff meeting with the client.', order: 1 },
+      { id: 's2', title: 'Requirement Gathering', description: 'Document specific client needs and configuration requirements.', order: 2 },
+      { id: 's3', title: 'System Setup', description: 'Configure the client environment based on requirements.', order: 3 },
+      { id: 's4', title: 'Training Session', description: 'Conduct a walkthrough of the platform for client stakeholders.', order: 4 }
+    ],
+    responsibilities: ['Account Manager', 'Implementation Specialist'],
+    tools: ['Salesforce', 'Zoom', 'Internal Admin Panel'],
+    expectedOutcomes: ['Successful client activation', 'High initial NPS score'],
+    employeeId: '1', // Elena Rodriguez
+    departmentId: '3',
+    progress: 10
+  }
 ];
 
 export const CRITICAL_ACTIONS: CriticalAction[] = [
@@ -239,23 +231,17 @@ export const CRITICAL_ACTIONS: CriticalAction[] = [
   },
 ];
 
-export const TRAINING_PROGRESS: (TrainingModule & { employee: Employee })[] = [
+export const TRAINING_PROGRESS: (WayOfWork & { employee: Employee })[] = [
   {
-    id: 'm1',
-    title: 'Agile Fundamentals (Video)',
-    type: 'Video',
-    progress: 85,
-    currentTime: '42m',
-    totalTime: '50m',
-    status: 'In Progress',
-    employee: EMPLOYEES[0],
+    ...WAY_OF_WORK_ENTRIES[0],
+    employee: EMPLOYEES[3], // David Chen
   },
   {
-    id: 'm2',
-    title: 'GDPR Compliance (Document)',
-    type: 'Document',
-    progress: 100,
-    status: 'Assessment Ready',
-    employee: EMPLOYEES[1],
+    ...WAY_OF_WORK_ENTRIES[1],
+    employee: EMPLOYEES[5], // Marcus Chen
   },
+  {
+    ...WAY_OF_WORK_ENTRIES[2],
+    employee: EMPLOYEES[0], // Elena Rodriguez
+  }
 ];

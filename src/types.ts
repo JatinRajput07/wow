@@ -23,6 +23,13 @@ export interface Department {
   color: string;
 }
 
+export interface WoWStep {
+  id: string;
+  title: string;
+  description: string;
+  order: number;
+}
+
 export interface WayOfWork {
   id: string;
   title: string;
@@ -31,6 +38,10 @@ export interface WayOfWork {
   type: string;
   status: 'Validated' | 'Pending' | 'Overdue' | 'Pending Approval' | 'Active';
   impact: 'Low' | 'Medium' | 'High' | 'Critical';
+  steps?: WoWStep[];
+  responsibilities?: string[];
+  tools?: string[];
+  expectedOutcomes?: string[];
   attachment?: {
     name: string;
     type: 'file' | 'link';
@@ -40,6 +51,7 @@ export interface WayOfWork {
   valueImpact?: number;
   employeeId?: string;
   departmentId?: string;
+  progress?: number; // Added for training tracking
 }
 
 export interface CriticalAction {

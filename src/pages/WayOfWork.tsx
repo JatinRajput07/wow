@@ -16,9 +16,11 @@ import {
 } from 'lucide-react';
 import { WAY_OF_WORK_ENTRIES } from '../constants';
 import { cn } from '../lib/utils';
+import { motion, AnimatePresence } from 'motion/react';
 
 export function WayOfWork() {
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [expandedEntry, setExpandedEntry] = useState<string | null>(null);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -91,43 +93,124 @@ export function WayOfWork() {
             </thead>
             <tbody className="divide-y divide-slate-50">
               {WAY_OF_WORK_ENTRIES.map((entry) => (
-                <tr key={entry.id} className="group hover:bg-surface-container-low/30 transition-colors">
-                  <td className="px-8 py-5">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-primary transition-colors">
-                        <FileText className="w-5 h-5" />
+                <React.Fragment key={entry.id}>
+                  <tr 
+                    className={cn(
+                      "group transition-colors cursor-pointer",
+                      expandedEntry === entry.id ? "bg-surface-container-low" : "hover:bg-surface-container-low/30"
+                    )}
+                    onClick={() => setExpandedEntry(expandedEntry === entry.id ? null : entry.id)}
+                  >
+                    <td className="px-8 py-5">
+                      <div className="flex items-center gap-4">
+                        <div className={cn(
+                          "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",
+                          expandedEntry === entry.id ? "bg-primary text-white" : "bg-surface-container-low text-on-surface-variant group-hover:text-primary"
+                        )}>
+                          <FileText className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-on-surface">{entry.title}</p>
+                          <p className="text-[10px] text-on-surface-variant font-medium line-clamp-1">{entry.description}</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-bold text-on-surface">{entry.title}</p>
-                        <p className="text-[10px] text-on-surface-variant font-medium line-clamp-1">{entry.description}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-8 py-5">
-                    <span className="text-xs font-bold text-on-surface">{entry.frequency}</span>
-                  </td>
-                  <td className="px-8 py-5">
-                    <span className={cn(
-                      "inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest",
-                      entry.status === 'Active' ? "bg-green-50 text-green-600" : "bg-amber-50 text-amber-600"
-                    )}>
-                      {entry.status}
-                    </span>
-                  </td>
-                  <td className="px-8 py-5">
-                    <span className={cn(
-                      "text-[10px] font-black uppercase tracking-widest",
-                      entry.impact === 'High' ? "text-error" : "text-on-surface-variant"
-                    )}>
-                      {entry.impact} Impact
-                    </span>
-                  </td>
-                  <td className="px-8 py-5 text-right">
-                    <button className="p-2 text-on-surface-variant hover:text-primary hover:bg-primary/5 rounded-lg transition-all">
-                      <MoreVertical className="w-5 h-5" />
-                    </button>
-                  </td>
-                </tr>
+                    </td>
+                    <td className="px-8 py-5">
+                      <span className="text-xs font-bold text-on-surface">{entry.frequency}</span>
+                    </td>
+                    <td className="px-8 py-5">
+                      <span className={cn(
+                        "inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest",
+                        entry.status === 'Active' ? "bg-green-50 text-green-600" : "bg-amber-50 text-amber-600"
+                      )}>
+                        {entry.status}
+                      </span>
+                    </td>
+                    <td className="px-8 py-5">
+                      <span className={cn(
+                        "text-[10px] font-black uppercase tracking-widest",
+                        entry.impact === 'High' || entry.impact === 'Critical' ? "text-error" : "text-on-surface-variant"
+                      )}>
+                        {entry.impact} Impact
+                      </span>
+                    </td>
+                    <td className="px-8 py-5 text-right">
+                      <button className="p-2 text-on-surface-variant hover:text-primary hover:bg-primary/5 rounded-lg transition-all">
+                        <ChevronRight className={cn("w-5 h-5 transition-transform", expandedEntry === entry.id && "rotate-90")} />
+                      </button>
+                    </td>
+                  </tr>
+                  <AnimatePresence>
+                    {expandedEntry === entry.id && (
+                      <tr>
+                        <td colSpan={5} className="px-8 py-0">
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="py-8 border-t border-outline-variant/10 grid grid-cols-1 lg:grid-cols-3 gap-12">
+                              <div className="lg:col-span-2 space-y-6">
+                                <div>
+                                  <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Workflow Steps</h5>
+                                  <div className="space-y-4">
+                                    {entry.steps?.map((step, idx) => (
+                                      <div key={step.id} className="flex gap-4 p-4 bg-white rounded-2xl border border-outline-variant/5 shadow-sm">
+                                        <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-black">
+                                          {idx + 1}
+                                        </div>
+                                        <div>
+                                          <p className="text-xs font-bold text-on-surface">{step.title}</p>
+                                          <p className="text-[11px] text-on-surface-variant mt-1 leading-relaxed">{step.description}</p>
+                                        </div>
+                                      </div>
+                                    ))}
+                                    {!entry.steps && (
+                                      <p className="text-xs text-on-surface-variant italic">No steps defined for this framework.</p>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="space-y-8">
+                                <div>
+                                  <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Responsibilities</h5>
+                                  <div className="flex flex-wrap gap-2">
+                                    {entry.responsibilities?.map(role => (
+                                      <span key={role} className="px-3 py-1.5 bg-primary/5 rounded-lg text-[10px] font-bold text-primary uppercase tracking-wider">
+                                        {role}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                                <div>
+                                  <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Tools & Resources</h5>
+                                  <div className="flex flex-wrap gap-2">
+                                    {entry.tools?.map(tool => (
+                                      <span key={tool} className="px-3 py-1.5 bg-surface-container-high rounded-lg text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                                        {tool}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                                <div>
+                                  <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Expected Outcomes</h5>
+                                  <ul className="space-y-2">
+                                    {entry.expectedOutcomes?.map((outcome, i) => (
+                                      <li key={i} className="text-[11px] text-on-surface-variant flex items-center gap-2">
+                                        <div className="w-1 h-1 rounded-full bg-primary" /> {outcome}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              </div>
+                            </div>
+                          </motion.div>
+                        </td>
+                      </tr>
+                    )}
+                  </AnimatePresence>
+                </React.Fragment>
               ))}
             </tbody>
           </table>
@@ -148,7 +231,7 @@ export function WayOfWork() {
                 <X className="w-6 h-6" />
               </button>
             </div>
-            <div className="p-8 space-y-6">
+            <div className="p-8 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2 col-span-2">
                   <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant ml-1">Framework Title</label>
@@ -176,9 +259,34 @@ export function WayOfWork() {
                     <option>Critical</option>
                   </select>
                 </div>
+
+                <div className="col-span-2 pt-4 border-t border-slate-50">
+                  <div className="flex items-center justify-between mb-4">
+                    <h4 className="text-[10px] font-black text-on-surface uppercase tracking-widest">Workflow Steps</h4>
+                    <button className="text-[9px] font-black text-primary uppercase tracking-widest flex items-center gap-1 hover:underline">
+                      <Plus className="w-3 h-3" /> Add Step
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="p-4 bg-surface-container-low rounded-2xl space-y-3">
+                      <input type="text" className="w-full bg-white border-none rounded-lg py-2 px-3 text-xs font-bold" placeholder="Step Title" />
+                      <textarea className="w-full bg-white border-none rounded-lg py-2 px-3 text-[11px] h-16 resize-none" placeholder="Step Description" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="col-span-2 space-y-2">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant ml-1">Responsibilities (Comma separated)</label>
+                  <input type="text" className="w-full bg-surface-container-low border-none rounded-xl py-3 px-4 focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium" placeholder="e.g. HR Manager, Finance Lead" />
+                </div>
+
+                <div className="col-span-2 space-y-2">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant ml-1">Expected Outcomes (One per line)</label>
+                  <textarea className="w-full bg-surface-container-low border-none rounded-xl py-3 px-4 focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium h-24 resize-none" placeholder="e.g. Accurate data entry" />
+                </div>
               </div>
               
-              <div className="pt-6 border-t border-slate-50 flex justify-end gap-3">
+              <div className="pt-6 border-t border-slate-50 flex justify-end gap-3 sticky bottom-0 bg-white">
                 <button onClick={() => setShowCreateModal(false)} className="px-6 py-3 rounded-xl bg-surface-container-high text-on-surface-variant font-bold text-xs uppercase tracking-widest transition-all hover:bg-surface-container-highest">
                   Cancel
                 </button>

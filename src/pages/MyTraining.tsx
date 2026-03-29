@@ -17,6 +17,7 @@ import {
 import { TRAINING_PROGRESS } from '../constants';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
+import { GoogleGenAI } from "@google/genai";
 
 const ROADMAP_STEPS = [
   { 
@@ -59,6 +60,32 @@ const ROADMAP_STEPS = [
 
 export function MyTraining() {
   const [selectedLevel, setSelectedLevel] = useState(ROADMAP_STEPS[2]); // Default to next level
+  const [summaries, setSummaries] = useState<Record<string, string>>({});
+  const [loadingSummaries, setLoadingSummaries] = useState<Record<string, boolean>>({});
+  const [expandedWoW, setExpandedWoW] = useState<string | null>(null);
+
+  const generateSummary = async (moduleId: string, title: string, description: string) => {
+    if (summaries[moduleId]) return; // Don't regenerate if already exists
+
+    setLoadingSummaries(prev => ({ ...prev, [moduleId]: true }));
+    try {
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: `Generate a concise summary of key takeaways and learning objectives for a "Way of Work" (Standard Operating Procedure) titled "${title}". 
+        Description: ${description}
+        Format the output as a short paragraph or 3-4 bullet points. Keep it professional and focused on operational excellence.`,
+      });
+
+      const summary = response.text || "Could not generate summary at this time.";
+      setSummaries(prev => ({ ...prev, [moduleId]: summary }));
+    } catch (error) {
+      console.error("AI Summary Error:", error);
+      setSummaries(prev => ({ ...prev, [moduleId]: "Error generating summary. Please try again." }));
+    } finally {
+      setLoadingSummaries(prev => ({ ...prev, [moduleId]: false }));
+    }
+  };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -96,45 +123,146 @@ export function MyTraining() {
         <div className="lg:col-span-8 space-y-8">
           <div className="bg-white rounded-2xl p-8 border border-outline-variant/10 shadow-sm">
             <div className="flex items-center justify-between mb-8">
-              <h3 className="text-lg font-black font-headline text-on-surface">Active Learning</h3>
+              <h3 className="text-lg font-black font-headline text-on-surface">Assigned Way of Work (Training)</h3>
               <button className="text-[10px] font-black text-primary uppercase tracking-widest hover:underline">View All</button>
             </div>
             <div className="space-y-6">
-              {TRAINING_PROGRESS.map((module) => (
-                <div key={module.id} className="group p-6 bg-surface-container-low/50 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white transition-all cursor-pointer">
+              {TRAINING_PROGRESS.map((wow) => (
+                <div 
+                  key={wow.id} 
+                  className={cn(
+                    "group p-6 bg-surface-container-low/50 rounded-2xl border transition-all cursor-pointer",
+                    expandedWoW === wow.id ? "border-primary/40 bg-white" : "border-transparent hover:border-primary/20 hover:bg-white"
+                  )}
+                  onClick={() => setExpandedWoW(expandedWoW === wow.id ? null : wow.id)}
+                >
                   <div className="flex items-start justify-between mb-6">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl bg-white shadow-sm flex items-center justify-center text-primary">
-                        <BookOpen className="w-6 h-6" />
+                        <ShieldCheck className="w-6 h-6" />
                       </div>
                       <div>
-                        <h4 className="text-base font-bold text-on-surface">{module.title}</h4>
-                        <p className="text-xs text-on-surface-variant font-medium">Module {module.id.split('-')[1]}</p>
+                        <h4 className="text-base font-bold text-on-surface">{wow.title}</h4>
+                        <p className="text-xs text-on-surface-variant font-medium">{wow.type} • {wow.frequency}</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-xl font-black font-headline text-primary">{module.progress}%</p>
-                      <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Progress</p>
+                      <p className="text-xl font-black font-headline text-primary">{wow.progress}%</p>
+                      <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Mastery</p>
                     </div>
                   </div>
                   <div className="h-2 w-full bg-surface-container-high rounded-full overflow-hidden mb-6">
                     <div 
                       className="h-full primary-gradient rounded-full transition-all duration-1000" 
-                      style={{ width: `${module.progress}%` }} 
+                      style={{ width: `${wow.progress}%` }} 
                     />
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest flex items-center gap-1.5">
-                        <Clock className="w-3 h-3" /> 4h 20m left
+                        <Clock className="w-3 h-3" /> Self-Paced
                       </span>
-                      <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest flex items-center gap-1.5">
-                        <TrendingUp className="w-3 h-3" /> High Priority
+                      <span className={cn(
+                        "text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5",
+                        wow.impact === 'Critical' ? "text-error" : "text-on-surface-variant"
+                      )}>
+                        <TrendingUp className="w-3 h-3" /> {wow.impact} Impact
                       </span>
                     </div>
                     <button className="flex items-center gap-2 text-[10px] font-black text-primary uppercase tracking-widest group-hover:translate-x-1 transition-transform">
-                      Continue Learning <ArrowUpRight className="w-3 h-3" />
+                      {expandedWoW === wow.id ? 'Hide Details' : 'View Workflow'} <ChevronRight className={cn("w-3 h-3 transition-transform", expandedWoW === wow.id && "rotate-90")} />
                     </button>
+                  </div>
+
+                  <AnimatePresence>
+                    {expandedWoW === wow.id && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-8 pt-8 border-t border-outline-variant/10 space-y-8">
+                          <div>
+                            <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Step-by-Step Execution</h5>
+                            <div className="space-y-4">
+                              {wow.steps?.map((step, idx) => (
+                                <div key={step.id} className="flex gap-4">
+                                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-black">
+                                    {idx + 1}
+                                  </div>
+                                  <div>
+                                    <p className="text-xs font-bold text-on-surface">{step.title}</p>
+                                    <p className="text-[11px] text-on-surface-variant mt-1 leading-relaxed">{step.description}</p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-8">
+                            <div>
+                              <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Required Tools</h5>
+                              <div className="flex flex-wrap gap-2">
+                                {wow.tools?.map(tool => (
+                                  <span key={tool} className="px-2 py-1 bg-surface-container-high rounded text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                                    {tool}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            <div>
+                              <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Expected Outcomes</h5>
+                              <ul className="space-y-2">
+                                {wow.expectedOutcomes?.map((outcome, i) => (
+                                  <li key={i} className="text-[11px] text-on-surface-variant flex items-center gap-2">
+                                    <div className="w-1 h-1 rounded-full bg-primary" /> {outcome}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* AI Summary Section */}
+                  <div className="mt-6 pt-6 border-t border-outline-variant/10">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <Zap className="w-3 h-3 text-tertiary" />
+                        <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">AI Insights</span>
+                      </div>
+                      {!summaries[wow.id] && !loadingSummaries[wow.id] && (
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            generateSummary(wow.id, wow.title, wow.description);
+                          }}
+                          className="text-[9px] font-black text-tertiary uppercase tracking-widest hover:underline"
+                        >
+                          Generate Summary
+                        </button>
+                      )}
+                    </div>
+                    
+                    {loadingSummaries[wow.id] && (
+                      <div className="flex items-center gap-3 py-2">
+                        <div className="w-4 h-4 border-2 border-tertiary/30 border-t-tertiary rounded-full animate-spin" />
+                        <span className="text-[10px] font-medium text-on-surface-variant animate-pulse">Analyzing workflow...</span>
+                      </div>
+                    )}
+
+                    {summaries[wow.id] && (
+                      <motion.div 
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        className="text-xs text-on-surface-variant leading-relaxed bg-surface-container-low p-4 rounded-xl border border-outline-variant/5"
+                      >
+                        {summaries[wow.id]}
+                      </motion.div>
+                    )}
                   </div>
                 </div>
               ))}

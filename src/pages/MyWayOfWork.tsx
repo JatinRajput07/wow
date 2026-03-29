@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   FileText, 
   CheckCircle2, 
@@ -9,12 +9,16 @@ import {
   ShieldCheck,
   AlertCircle,
   ChevronRight,
-  Info
+  Info,
+  TrendingUp
 } from 'lucide-react';
 import { WAY_OF_WORK_ENTRIES } from '../constants';
 import { cn } from '../lib/utils';
+import { motion, AnimatePresence } from 'motion/react';
 
 export function MyWayOfWork() {
+  const [expandedWoW, setExpandedWoW] = useState<string | null>(null);
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -38,26 +42,90 @@ export function MyWayOfWork() {
               <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">4 Active</span>
             </div>
             <div className="space-y-4">
-              {WAY_OF_WORK_ENTRIES.map((entry) => (
-                <div key={entry.id} className="group p-6 bg-surface-container-low/50 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-white transition-all cursor-pointer">
+              {WAY_OF_WORK_ENTRIES.map((wow) => (
+                <div 
+                  key={wow.id} 
+                  className={cn(
+                    "group p-6 bg-surface-container-low/50 rounded-2xl border transition-all cursor-pointer",
+                    expandedWoW === wow.id ? "border-primary/40 bg-white" : "border-transparent hover:border-primary/20 hover:bg-white"
+                  )}
+                  onClick={() => setExpandedWoW(expandedWoW === wow.id ? null : wow.id)}
+                >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-white shadow-sm flex items-center justify-center text-primary">
+                      <div className={cn(
+                        "w-12 h-12 rounded-xl shadow-sm flex items-center justify-center transition-colors",
+                        expandedWoW === wow.id ? "bg-primary text-white" : "bg-white text-primary"
+                      )}>
                         <FileText className="w-6 h-6" />
                       </div>
                       <div>
-                        <h4 className="text-base font-bold text-on-surface">{entry.title}</h4>
-                        <p className="text-xs text-on-surface-variant font-medium">{entry.frequency} Requirement</p>
+                        <h4 className="text-base font-bold text-on-surface">{wow.title}</h4>
+                        <p className="text-xs text-on-surface-variant font-medium">{wow.frequency} Requirement</p>
                       </div>
                     </div>
                     <span className={cn(
                       "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest",
-                      entry.impact === 'High' ? "bg-error/10 text-error" : "bg-primary/10 text-primary"
+                      wow.impact === 'High' || wow.impact === 'Critical' ? "bg-error/10 text-error" : "bg-primary/10 text-primary"
                     )}>
-                      {entry.impact} Impact
+                      {wow.impact} Impact
                     </span>
                   </div>
-                  <p className="text-sm text-on-surface-variant leading-relaxed mb-6">{entry.description}</p>
+                  <p className="text-sm text-on-surface-variant leading-relaxed mb-6">{wow.description}</p>
+                  
+                  <AnimatePresence>
+                    {expandedWoW === wow.id && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mb-8 pt-8 border-t border-outline-variant/10 space-y-8">
+                          <div>
+                            <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Step-by-Step Execution</h5>
+                            <div className="space-y-4">
+                              {wow.steps?.map((step, idx) => (
+                                <div key={step.id} className="flex gap-4">
+                                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-black">
+                                    {idx + 1}
+                                  </div>
+                                  <div>
+                                    <p className="text-xs font-bold text-on-surface">{step.title}</p>
+                                    <p className="text-[11px] text-on-surface-variant mt-1 leading-relaxed">{step.description}</p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-8">
+                            <div>
+                              <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Required Tools</h5>
+                              <div className="flex flex-wrap gap-2">
+                                {wow.tools?.map(tool => (
+                                  <span key={tool} className="px-2 py-1 bg-surface-container-high rounded text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                                    {tool}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            <div>
+                              <h5 className="text-[10px] font-black text-on-surface uppercase tracking-widest mb-4">Expected Outcomes</h5>
+                              <ul className="space-y-2">
+                                {wow.expectedOutcomes?.map((outcome, i) => (
+                                  <li key={i} className="text-[11px] text-on-surface-variant flex items-center gap-2">
+                                    <div className="w-1 h-1 rounded-full bg-primary" /> {outcome}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
                   <div className="flex items-center justify-between pt-4 border-t border-slate-100">
                     <div className="flex items-center gap-6">
                       <div className="flex items-center gap-2 text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">
@@ -68,7 +136,7 @@ export function MyWayOfWork() {
                       </div>
                     </div>
                     <button className="flex items-center gap-2 text-[10px] font-black text-primary uppercase tracking-widest group-hover:translate-x-1 transition-transform">
-                      View Details <ArrowUpRight className="w-3 h-3" />
+                      {expandedWoW === wow.id ? 'Hide Details' : 'View Workflow'} <ChevronRight className={cn("w-3 h-3 transition-transform", expandedWoW === wow.id && "rotate-90")} />
                     </button>
                   </div>
                 </div>
