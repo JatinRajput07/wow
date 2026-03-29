@@ -13,6 +13,7 @@ import { EditProfile } from './pages/EditProfile';
 import { WayOfWork } from './pages/WayOfWork';
 import { MyWayOfWork } from './pages/MyWayOfWork';
 import { MyTraining } from './pages/MyTraining';
+import { AIHub } from './pages/AIHub';
 
 import { Login } from './pages/auth/Login';
 import { ForgotPassword } from './pages/auth/ForgotPassword';
@@ -46,6 +47,7 @@ export default function App() {
                   <Route path="/way-of-work" element={<WayOfWork />} />
                   <Route path="/training" element={<Training />} />
                   <Route path="/permissions" element={<Permissions />} />
+                  <Route path="/ai-hub" element={<AIHub />} />
                   
                   {/* Employee Portal Routes */}
                   <Route path="/portal/way-of-work" element={<MyWayOfWork />} />

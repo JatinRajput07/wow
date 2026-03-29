@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Award, 
   BookOpen, 
@@ -11,12 +11,55 @@ import {
   ChevronRight,
   ArrowUpRight,
   ShieldCheck,
-  Zap
+  Zap,
+  Info
 } from 'lucide-react';
 import { TRAINING_PROGRESS } from '../constants';
 import { cn } from '../lib/utils';
+import { motion, AnimatePresence } from 'motion/react';
+
+const ROADMAP_STEPS = [
+  { 
+    label: 'Associate', 
+    level: '4', 
+    status: 'completed',
+    modules: [],
+    time: '0h'
+  },
+  { 
+    label: 'Senior Analyst', 
+    level: '4', 
+    status: 'completed',
+    modules: [],
+    time: '0h'
+  },
+  { 
+    label: 'Manager', 
+    level: '3', 
+    status: 'future',
+    modules: [
+      { name: 'Advanced Leadership Certification', duration: '40h' },
+      { name: 'Strategic P&L Management', duration: '32h' },
+      { name: 'Team Succession Planning', duration: '15h' }
+    ],
+    time: '87h'
+  },
+  { 
+    label: 'Director', 
+    level: '2', 
+    status: 'future',
+    modules: [
+      { name: 'Executive Strategy Workshop', duration: '60h' },
+      { name: 'Global Operations & Logistics', duration: '45h' },
+      { name: 'Corporate Governance', duration: '20h' }
+    ],
+    time: '125h'
+  },
+];
 
 export function MyTraining() {
+  const [selectedLevel, setSelectedLevel] = useState(ROADMAP_STEPS[2]); // Default to next level
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -100,20 +143,87 @@ export function MyTraining() {
         </div>
 
         <div className="lg:col-span-4 space-y-8">
-          <div className="bg-tertiary text-white p-8 rounded-2xl shadow-xl relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition-transform duration-500">
-              <Award className="w-24 h-24" />
+          <div className="bg-white rounded-2xl p-8 border border-outline-variant/10 shadow-sm">
+            <div className="flex items-center justify-between mb-8">
+              <h3 className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Career Roadmap</h3>
+              <span className="text-[10px] font-black text-primary uppercase tracking-widest">Interactive</span>
             </div>
-            <div className="relative z-10">
-              <h3 className="text-[10px] font-bold text-tertiary-fixed-dim uppercase tracking-[0.2em] mb-8">Next Certification</h3>
-              <div className="flex items-end gap-3 mb-2">
-                <span className="text-4xl font-black font-headline tracking-tight">Level 3 Manager</span>
+
+            <div className="relative mb-10">
+              <div className="absolute top-4 left-0 w-full h-0.5 bg-surface-container-high" />
+              <div className="relative flex justify-between">
+                {ROADMAP_STEPS.map((step, i) => (
+                  <button 
+                    key={i} 
+                    onClick={() => setSelectedLevel(step)}
+                    className="relative flex flex-col items-center group"
+                  >
+                    <div className={cn(
+                      "w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-black mb-3 outline outline-4 outline-white transition-all z-10",
+                      step.status === 'completed' 
+                        ? "bg-primary text-white shadow-lg shadow-primary/20" 
+                        : selectedLevel.label === step.label
+                          ? "bg-tertiary text-white shadow-lg shadow-tertiary/20 scale-110"
+                          : "bg-surface-container-high text-on-surface-variant hover:bg-surface-variant"
+                    )}>
+                      {step.status === 'completed' ? <CheckCircle2 className="w-4 h-4" /> : step.level}
+                    </div>
+                    <p className={cn(
+                      "text-[9px] font-black uppercase tracking-tighter transition-colors",
+                      selectedLevel.label === step.label ? "text-primary" : "text-on-surface-variant group-hover:text-on-surface"
+                    )}>
+                      {step.label}
+                    </p>
+                  </button>
+                ))}
               </div>
-              <p className="text-xs text-tertiary-fixed-dim font-medium leading-relaxed">Complete 2 more modules to unlock your leadership credential.</p>
-              <button className="mt-8 w-full py-3 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2">
-                View Requirements <ChevronRight className="w-4 h-4" />
-              </button>
             </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div 
+                key={selectedLevel.label}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="bg-surface-container-low rounded-2xl p-6 border border-outline-variant/5"
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h4 className="text-xs font-black text-on-surface uppercase tracking-widest">
+                    {selectedLevel.status === 'completed' ? 'Level Attained' : `Requirements for ${selectedLevel.label}`}
+                  </h4>
+                  {selectedLevel.status === 'future' && (
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-tertiary uppercase tracking-widest">
+                      <Clock className="w-3 h-3" /> {selectedLevel.time}
+                    </div>
+                  )}
+                </div>
+
+                {selectedLevel.status === 'completed' ? (
+                  <div className="flex flex-col items-center py-4 text-center">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-3">
+                      <Award className="w-6 h-6" />
+                    </div>
+                    <p className="text-sm font-bold text-on-surface">Certification Completed</p>
+                    <p className="text-xs text-on-surface-variant mt-1">You have successfully mastered all modules for this level.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {selectedLevel.modules.map((mod, i) => (
+                      <div key={i} className="flex items-center justify-between p-3 bg-white rounded-xl border border-outline-variant/10">
+                        <div className="flex items-center gap-3">
+                          <div className="w-1.5 h-1.5 rounded-full bg-tertiary" />
+                          <span className="text-[11px] font-bold text-on-surface">{mod.name}</span>
+                        </div>
+                        <span className="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest">{mod.duration}</span>
+                      </div>
+                    ))}
+                    <button className="w-full mt-4 py-3 bg-tertiary text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center justify-center gap-2">
+                      Enroll in Path <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           <div className="bg-white rounded-2xl p-8 border border-outline-variant/10 shadow-sm">

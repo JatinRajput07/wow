@@ -8,18 +8,50 @@ import {
   EyeOff, 
   ArrowRight, 
   Fingerprint, 
-  Key 
+  Key,
+  Chrome
 } from 'lucide-react';
+import { auth, googleProvider, db } from '../../lib/firebase';
+import { signInWithPopup } from 'firebase/auth';
+import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 
 export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const user = result.user;
+      
+      // Check if user exists in Firestore, if not create
+      const userDoc = await getDoc(doc(db, 'users', user.uid));
+      if (!userDoc.exists()) {
+        await setDoc(doc(db, 'users', user.uid), {
+          uid: user.uid,
+          email: user.email,
+          displayName: user.displayName,
+          photoURL: user.photoURL,
+          role: 'user', // Default role
+          createdAt: serverTimestamp()
+        });
+      }
+      
+      navigate('/');
+    } catch (error) {
+      console.error("Error signing in with Google", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate login
+    // For demo purposes, we'll just navigate
     navigate('/');
   };
 
@@ -134,15 +166,25 @@ export function Login() {
                   <span className="px-2 bg-white text-on-surface-variant/40">Secure Enterprise Access</span>
                 </div>
               </div>
-              <div className="mt-6 flex gap-4">
-                <button className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 bg-surface border border-outline-variant/30 rounded-xl hover:bg-surface-container-low transition-colors text-sm font-semibold text-on-surface-variant">
-                  <Fingerprint className="w-5 h-5" />
-                  SSO
+              <div className="mt-6 flex flex-col gap-4">
+                <button 
+                  onClick={handleGoogleSignIn}
+                  disabled={loading}
+                  className="w-full flex items-center justify-center gap-3 py-3 px-4 bg-white border border-outline-variant/30 rounded-xl hover:bg-surface-container-low transition-all text-sm font-bold text-on-surface shadow-sm active:scale-[0.98] disabled:opacity-50"
+                >
+                  <Chrome className="w-5 h-5 text-primary" />
+                  Sign in with Google
                 </button>
-                <button className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 bg-surface border border-outline-variant/30 rounded-xl hover:bg-surface-container-low transition-colors text-sm font-semibold text-on-surface-variant">
-                  <Key className="w-5 h-5" />
-                  Auth0
-                </button>
+                <div className="flex gap-4">
+                  <button className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 bg-surface border border-outline-variant/30 rounded-xl hover:bg-surface-container-low transition-colors text-sm font-semibold text-on-surface-variant">
+                    <Fingerprint className="w-5 h-5" />
+                    SSO
+                  </button>
+                  <button className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 bg-surface border border-outline-variant/30 rounded-xl hover:bg-surface-container-low transition-colors text-sm font-semibold text-on-surface-variant">
+                    <Key className="w-5 h-5" />
+                    Auth0
+                  </button>
+                </div>
               </div>
             </div>
           </div>

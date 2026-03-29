@@ -1,0 +1,176 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - displayName: string (optional)
+    //   - photoURL: string (optional)
+    //   - role: string (required, 'admin' or 'user')
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: employees
+    // Document ID: {employeeId}
+    // Fields:
+    //   - id: string (optional)
+    //   - name: string (required)
+    //   - role: string (required)
+    //   - department: string (required)
+    //   - level: string (optional)
+    //   - avatar: string (optional)
+    //   - email: string (optional, email format)
+    //   - phone: string (optional)
+    //   - joinedDate: string (optional)
+    //   - status: string (optional, 'Active' or 'Inactive')
+    //   - location: string (optional)
+    //   - skills: list (optional)
+    //   - createdBy: string (optional)
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: videoGenerations
+    // Document ID: {genId}
+    // Fields:
+    //   - id: string (optional)
+    //   - prompt: string (required)
+    //   - inputImage: string (optional)
+    //   - videoUrl: string (optional)
+    //   - status: string (required, 'pending', 'completed', 'failed')
+    //   - userId: string (required)
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: imageAnalyses
+    // Document ID: {analysisId}
+    // Fields:
+    //   - id: string (optional)
+    //   - imageUrl: string (required)
+    //   - analysis: string (required)
+    //   - userId: string (required)
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: transcriptions
+    // Document ID: {transId}
+    // Fields:
+    //   - id: string (optional)
+    //   - audioUrl: string (optional)
+    //   - text: string (required)
+    //   - userId: string (required)
+    //   - createdAt: timestamp (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "kumarj597@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt']) &&
+             data.uid is string &&
+             data.email is string && isValidEmail(data.email) &&
+             data.role in ['admin', 'user'];
+    }
+
+    function isValidEmployee(data) {
+      return hasOnlyAllowedFields(['id', 'name', 'role', 'department', 'level', 'avatar', 'email', 'phone', 'joinedDate', 'status', 'location', 'skills', 'createdBy', 'createdAt']) &&
+             validStringLength('name', 1, 100) &&
+             data.role is string && data.department is string;
+    }
+
+    function isValidVideoGen(data) {
+      return hasOnlyAllowedFields(['id', 'prompt', 'inputImage', 'videoUrl', 'status', 'userId', 'createdAt']) &&
+             validStringLength('prompt', 1, 1000) &&
+             data.status in ['pending', 'completed', 'failed'] &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidImageAnalysis(data) {
+      return hasOnlyAllowedFields(['id', 'imageUrl', 'analysis', 'userId', 'createdAt']) &&
+             data.imageUrl is string &&
+             data.analysis is string &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidTranscription(data) {
+      return hasOnlyAllowedFields(['id', 'audioUrl', 'text', 'userId', 'createdAt']) &&
+             data.text is string &&
+             data.userId == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'user' || isAdmin());
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /employees/{employeeId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidEmployee(request.resource.data);
+      allow update: if isAuthenticated() && isValidEmployee(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /videoGenerations/{genId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidVideoGen(request.resource.data);
+      allow update: if isAuthenticated() && isValidVideoGen(request.resource.data) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /imageAnalyses/{analysisId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidImageAnalysis(request.resource.data);
+      allow update: if isAuthenticated() && isValidImageAnalysis(request.resource.data) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /transcriptions/{transId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidTranscription(request.resource.data);
+      allow update: if isAuthenticated() && isValidTranscription(request.resource.data) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}

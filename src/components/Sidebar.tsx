@@ -10,9 +10,13 @@ import {
   PlusCircle,
   UserCircle,
   Briefcase,
-  ExternalLink
+  ExternalLink,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { auth } from '../lib/firebase';
+import { onAuthStateChanged, User, signOut } from 'firebase/auth';
+import { LogOut } from 'lucide-react';
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
@@ -21,6 +25,7 @@ const navItems = [
   { icon: BookOpen, label: 'Way of Work', path: '/way-of-work' },
   { icon: GraduationCap, label: 'Training', path: '/training' },
   { icon: ShieldCheck, label: 'Permissions', path: '/permissions' },
+  { icon: Sparkles, label: 'AI Hub', path: '/ai-hub' },
 ];
 
 const portalItems = [
@@ -30,6 +35,23 @@ const portalItems = [
 ];
 
 export function Sidebar() {
+  const [user, setUser] = React.useState<User | null>(null);
+
+  React.useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Error signing out", error);
+    }
+  };
+
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-slate-900 text-slate-400 flex flex-col py-8 z-50">
       <div className="px-8 mb-12">
@@ -90,17 +112,26 @@ export function Sidebar() {
           Quick Action
         </button>
 
-        <div className="flex items-center gap-3 px-2 pt-6 border-t border-slate-800">
-          <img 
-            src="https://picsum.photos/seed/admin/100/100" 
-            alt="Alex Sterling" 
-            className="w-10 h-10 rounded-full border border-slate-700"
-            referrerPolicy="no-referrer"
-          />
-          <div className="overflow-hidden">
-            <p className="text-white text-sm font-bold truncate">Alex Sterling</p>
-            <p className="text-slate-500 text-[10px] truncate uppercase tracking-wider">Enterprise Admin</p>
+        <div className="flex items-center justify-between px-2 pt-6 border-t border-slate-800">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <img 
+              src={user?.photoURL || "https://picsum.photos/seed/admin/100/100"} 
+              alt={user?.displayName || "Alex Sterling"} 
+              className="w-10 h-10 rounded-full border border-slate-700"
+              referrerPolicy="no-referrer"
+            />
+            <div className="overflow-hidden">
+              <p className="text-white text-sm font-bold truncate">{user?.displayName || "Alex Sterling"}</p>
+              <p className="text-slate-500 text-[10px] truncate uppercase tracking-wider">{user?.email || "Enterprise Admin"}</p>
+            </div>
           </div>
+          <button 
+            onClick={handleSignOut}
+            className="p-2 text-slate-500 hover:text-error transition-colors"
+            title="Sign Out"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </aside>
